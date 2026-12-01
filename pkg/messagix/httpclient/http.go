@@ -30,7 +30,7 @@ import (
 type HTTPClient struct {
 	parent          Client
 	log             *zerolog.Logger
-	graphQLRequests int
+	graphQLRequests atomic.Int64
 	lsRequests      int
 	configs         *Configs
 
@@ -58,12 +58,12 @@ type Client interface {
 
 func NewHTTPClient(cli Client, configs *Configs, settings exhttp.ClientSettings) *HTTPClient {
 	c := &HTTPClient{
-		parent:          cli,
-		log:             cli.GetLogger(),
-		graphQLRequests: 1,
-		lsRequests:      0,
-		configs:         configs,
+		parent:     cli,
+		log:        cli.GetLogger(),
+		lsRequests: 0,
+		configs:    configs,
 	}
+	c.graphQLRequests.Store(1)
 	c.SetConfig(settings)
 	return c
 }
@@ -363,13 +363,13 @@ type HTTPQuery struct {
 }
 
 func (c *HTTPClient) NewHTTPQuery() *HTTPQuery {
-	c.graphQLRequests++
+	requestNumber := c.graphQLRequests.Add(1)
 	siteConfig := c.configs.BrowserConfigTable.SiteData
 	dpr := strconv.FormatFloat(siteConfig.Pr, 'g', 4, 64)
 	query := &HTTPQuery{
 		User:     c.configs.BrowserConfigTable.CurrentUserInitialData.UserID,
 		A:        "1",
-		Req:      strconv.FormatInt(int64(c.graphQLRequests), 36),
+		Req:      strconv.FormatInt(requestNumber, 36),
 		Hs:       siteConfig.HasteSession,
 		Dpr:      dpr,
 		Ccg:      c.configs.BrowserConfigTable.WebConnectionClassServerGuess.ConnectionClass,
