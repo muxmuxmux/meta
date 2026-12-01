@@ -196,7 +196,7 @@ type LSUpdateLastSyncCompletedTimestampMsToNow struct {
 }
 
 type LSStoryContactSyncFromBucket struct {
-	Unrecognized map[int]any `json:",omitempty"`
+	ArgumentTypes []string `json:",omitempty"`
 }
 
 type LSDeleteThenInsertBotProfileInfoCategoryV2 struct {

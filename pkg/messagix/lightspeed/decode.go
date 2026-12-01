@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"go.mau.fi/mautrix-meta/pkg/messagix/table"
+
 	"github.com/rs/zerolog"
 	badGlobalLog "github.com/rs/zerolog/log"
 )
@@ -247,6 +249,18 @@ func (ls *LightSpeedDecoder) handleStoredProcedure(referenceName string, data []
 	decodedData := make([]any, len(data))
 	for i, d := range data {
 		decodedData[i] = ls.Decode(d)
+	}
+	if story, ok := newDepInstancePtr.Interface().(*table.LSStoryContactSyncFromBucket); ok {
+		story.ArgumentTypes = make([]string, len(decodedData))
+		for index, value := range decodedData {
+			story.ArgumentTypes[index] = fmt.Sprintf("%T", value)
+		}
+		badGlobalLog.Info().
+			Int("argument_count", len(story.ArgumentTypes)).
+			Strs("argument_types", story.ArgumentTypes).
+			Msg("LightSpeed storyContactSyncFromBucket shape")
+		depField.Set(reflect.Append(depField, newDepInstancePtr))
+		return
 	}
 	for i := 0; i < depFieldsType.NumField(); i++ {
 		fieldInfo := depFieldsType.Field(i)
