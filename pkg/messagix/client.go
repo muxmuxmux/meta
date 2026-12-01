@@ -421,7 +421,7 @@ func (c *Client) FetchMoreThreads(ctx context.Context, syncGroup int64) (*socket
 		return nil, nil, err
 	}
 
-	tbl, err := resp.Parse(ctx)
+	tbl, err := c.parseSocketTable(ctx, resp, "socket_task", 0)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to parse response: %w", err)
 	}

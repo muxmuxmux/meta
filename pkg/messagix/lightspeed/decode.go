@@ -255,10 +255,6 @@ func (ls *LightSpeedDecoder) handleStoredProcedure(referenceName string, data []
 		for index, value := range decodedData {
 			story.ArgumentTypes[index] = fmt.Sprintf("%T", value)
 		}
-		badGlobalLog.Info().
-			Int("argument_count", len(story.ArgumentTypes)).
-			Strs("argument_types", story.ArgumentTypes).
-			Msg("LightSpeed storyContactSyncFromBucket shape")
 		depField.Set(reflect.Append(depField, newDepInstancePtr))
 		return
 	}

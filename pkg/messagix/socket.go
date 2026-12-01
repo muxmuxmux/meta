@@ -143,6 +143,10 @@ func (c *Client) sendInitialThreadFetch(ctx context.Context) error {
 }
 
 func (c *Client) handleFrame(ctx context.Context, frame []byte) error {
+	return c.handleSyncFrame(ctx, frame, 0)
+}
+
+func (c *Client) handleSyncFrame(ctx context.Context, frame []byte, databaseID int64) error {
 	var prd PublishResponseData
 	err := json.Unmarshal(frame, &prd)
 	if err != nil {
@@ -153,7 +157,7 @@ func (c *Client) handleFrame(ctx context.Context, frame []byte) error {
 		go func() {
 			ch <- &prd
 		}()
-	} else if tbl, err := prd.Parse(ctx); err != nil {
+	} else if tbl, err := c.parseSocketTable(ctx, &prd, "socket_update", databaseID); err != nil {
 		zerolog.Ctx(ctx).Warn().Err(err).Msg("Failed to parse table")
 	} else {
 		c.HandleEvent(ctx, tbl)
@@ -184,6 +188,14 @@ type PublishResponseData struct {
 	Payload   string   `json:"payload,omitempty"`
 	Sp        []string `json:"sp,omitempty"` // dependencies
 	Target    int      `json:"target,omitempty"`
+}
+
+func (c *Client) parseSocketTable(ctx context.Context, response *PublishResponseData, source string, databaseID int64) (*table.LSTable, error) {
+	tbl, err := response.Parse(ctx)
+	if err == nil {
+		lightspeed.LogStoryContactSyncShapes(&c.Logger, source, databaseID, tbl.LSStoryContactSyncFromBucket)
+	}
+	return tbl, err
 }
 
 func (pb *PublishResponseData) Parse(ctx context.Context) (*table.LSTable, error) {

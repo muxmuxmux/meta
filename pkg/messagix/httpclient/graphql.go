@@ -328,6 +328,7 @@ func (c *HTTPClient) MakeLSRequest(ctx context.Context, variables *graphql.LSPla
 	lsTable := &table.LSTable{}
 	lsDecoder := lightspeed.NewLightSpeedDecoder(deps.ToMap(), lsTable)
 	lsDecoder.Decode(lsData.Steps)
+	lightspeed.LogStoryContactSyncShapes(c.log, "graphql_sync", int64(variables.Database), lsTable.LSStoryContactSyncFromBucket)
 
 	return lsTable, nil
 }

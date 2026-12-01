@@ -159,9 +159,11 @@ func (sm *SyncManager) recursivelySyncSocketData(
 		Msg("Syncing database via socket")
 	if stream == nil {
 		stream, err = sm.client.socket.EstablishStream(ctx, dgw.StreamInit{
-			InitPayload:  req,
-			LogName:      fmt.Sprintf("db %d", databaseID),
-			FrameHandler: sm.client.handleFrame,
+			InitPayload: req,
+			LogName:     fmt.Sprintf("db %d", databaseID),
+			FrameHandler: func(ctx context.Context, frame []byte) error {
+				return sm.client.handleSyncFrame(ctx, frame, databaseID)
+			},
 		})
 		if err != nil {
 			return fmt.Errorf("failed to establish stream: %w", err)
@@ -186,7 +188,7 @@ func (sm *SyncManager) recursivelySyncSocketData(
 		return fmt.Errorf("timeout waiting for database sync response")
 	}
 
-	tbl, err := resp.Parse(ctx)
+	tbl, err := sm.client.parseSocketTable(ctx, resp, "socket_sync", databaseID)
 	if err != nil {
 		return fmt.Errorf("failed to parse table for syncing socket data: %w", err)
 	}

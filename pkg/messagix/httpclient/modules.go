@@ -220,7 +220,9 @@ func (m *ModuleParser) handleLightSpeedQLRequest(data json.RawMessage, parserFun
 	}
 
 	decoder := lightspeed.NewLightSpeedDecoder(deps.ToMap(), m.LS)
+	previous := len(m.LS.LSStoryContactSyncFromBucket)
 	decoder.Decode(payload.Steps)
+	lightspeed.LogStoryContactSyncShapes(m.log, "page_preload", 0, m.LS.LSStoryContactSyncFromBucket[previous:])
 	return nil
 }
 

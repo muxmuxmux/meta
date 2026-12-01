@@ -32,7 +32,7 @@ func (c *Client) ExecuteTasks(ctx context.Context, tasks ...socket.Task) (*table
 		return nil, err
 	}
 
-	tbl, err := resp.Parse(ctx)
+	tbl, err := c.parseSocketTable(ctx, resp, "socket_task", 0)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse response: %w", err)
 	}
