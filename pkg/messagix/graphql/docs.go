@@ -6,6 +6,7 @@ type GraphQLDoc struct {
 	CallerClass  string
 	FriendlyName string
 	NoRetry      bool
+	BoundedRead  bool
 	SlowQuery    bool
 
 	Jsessw string
@@ -14,7 +15,16 @@ type GraphQLDoc struct {
 const IGDSlideDeltaProcessorQuery = "27931342966497053"
 const IGDTypingIndicatorClientSubscription = "27563068933278040"
 
+const StoryTrayQuery = "StoriesSuspenseNavigationPaneRootWithEntryPointQuery"
+const StoryBucketQuery = "StoriesViewerBucketPrefetcherMultiBucketsQuery"
+
 var GraphQLDocs = map[string]GraphQLDoc{
+	StoryTrayQuery: {
+		DocID: "35427622226884977", FriendlyName: StoryTrayQuery, BoundedRead: true,
+	},
+	StoryBucketQuery: {
+		DocID: "9340191609394579", FriendlyName: StoryBucketQuery, BoundedRead: true,
+	},
 	"EBAddDeviceGraphQLEBFetchVirtualDeviceInfoQuery": {
 		DocID:        "27078903168382564",
 		FriendlyName: "EBAddDeviceGraphQLEBFetchVirtualDeviceInfoQuery",
