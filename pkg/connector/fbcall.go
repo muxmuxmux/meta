@@ -32,6 +32,14 @@ func fbCallState(eventType string) string {
 	return ""
 }
 
+// fbCallID is the call an fb:call event belongs to: its parent's ID, else its own.
+func fbCallID(evt *events.FBCallEvent) string {
+	if evt.ParentID != "" {
+		return evt.ParentID
+	}
+	return evt.ID
+}
+
 // fbCallVideo reports whether an fb:call call_type is a video call.
 func fbCallVideo(callType string) bool {
 	return strings.Contains(strings.ToLower(callType), "video")
@@ -79,9 +87,11 @@ func (m *MetaClient) handleFBCall(evt *events.FBCallEvent) bool {
 			CreatePortal: true,
 		},
 		Data: evt,
-		ID:   metaid.MakeWAMessageID(evt.Chat, evt.Actor, "call-"+evt.ID+"-"+state),
+		// One call's events share ParentID; upstream keys its call message the same way.
+		ID: metaid.MakeWAMessageID(evt.Chat, evt.Actor, "call-"+fbCallID(evt)+"-"+state),
 		ConvertMessageFunc: func(ctx context.Context, portal *bridgev2.Portal, intent bridgev2.MatrixAPI, data *events.FBCallEvent) (*bridgev2.ConvertedMessage, error) {
 			part := msgconv.CallPart(video, state, body)
+			part.Extra["most.call_id"] = "fb:" + fbCallID(data)
 			if durationSec > 0 {
 				part.Extra["most.call_duration"] = durationSec
 			}

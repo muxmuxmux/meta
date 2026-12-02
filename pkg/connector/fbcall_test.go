@@ -25,4 +25,11 @@ func TestFBCallState(t *testing.T) {
 	if got := fbCallBody(false, "ringing", &events.FBCallEvent{}); got != "Incoming voice call" {
 		t.Errorf("body: %q", got)
 	}
+	if fbCallID(&events.FBCallEvent{ID: "b", ParentID: "a"}) != "a" || fbCallID(&events.FBCallEvent{ID: "b"}) != "b" {
+		t.Error("call ID")
+	}
+	// The event types upstream mautrix-meta bridges, as Beeper shows them.
+	if fbCallState("missed") != "missed" || fbCallState("ended") != "ended" {
+		t.Error("upstream's event types")
+	}
 }
