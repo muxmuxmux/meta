@@ -732,6 +732,7 @@ func xmaCallLogToMatrix(att *table.WrappedXMA) *bridgev2.ConvertedMessagePart {
 				CallType: callType,
 			},
 		},
+		Extra: map[string]any{CallStateKey: xmaCallState(att.CTA.Type_)},
 	}
 }
 

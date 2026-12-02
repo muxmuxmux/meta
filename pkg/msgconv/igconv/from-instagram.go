@@ -199,7 +199,23 @@ func (mc *MessageConverter) wrapText(ctx context.Context, text string, mentions 
 func (mc *MessageConverter) mutateWrappedAdminText(part *bridgev2.ConvertedMessagePart, msg *slidetypes.Message) {
 	switch msg.ContentType {
 	case "IG_VIDEO_CALL_XMAT":
-		// TODO include call metadata if possible
+		// The call's record after it ends: a call item, with what the admin text says of it.
+		if part.Content != nil {
+			lower := strings.ToLower(part.Content.Body)
+			callType := event.BeeperActionMessageCallTypeVoice
+			if strings.Contains(lower, "video") {
+				callType = event.BeeperActionMessageCallTypeVideo
+			}
+			state := "ended"
+			if strings.Contains(lower, "missed") {
+				state = "missed"
+			}
+			part.Content.BeeperActionMessage = &event.BeeperActionMessage{Type: event.BeeperActionMessageCall, CallType: callType}
+			if part.Extra == nil {
+				part.Extra = map[string]any{}
+			}
+			part.Extra["most.call_state"] = state
+		}
 	default:
 		part.DontBridge = true
 	}
