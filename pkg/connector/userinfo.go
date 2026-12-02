@@ -5,13 +5,17 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"strconv"
+	"strings"
 
 	"github.com/rs/zerolog"
 	"go.mau.fi/util/ptr"
 	"maunium.net/go/mautrix/bridgev2"
+	"maunium.net/go/mautrix/bridgev2/database"
 	"maunium.net/go/mautrix/bridgev2/networkid"
 
 	"go.mau.fi/mautrix-meta/pkg/messagix/socket"
+	"go.mau.fi/mautrix-meta/pkg/messagix/table"
 	"go.mau.fi/mautrix-meta/pkg/messagix/types"
 	"go.mau.fi/mautrix-meta/pkg/metaid"
 	"go.mau.fi/mautrix-meta/pkg/msgconv/mediadl"
@@ -55,7 +59,57 @@ func (m *MetaClient) wrapUserInfo(info types.UserInfo) *bridgev2.UserInfo {
 		})),
 		Avatar: wrapAvatar(info.GetAvatarURL()),
 		IsBot:  ptr.Ptr(info.GetFBID() == MetaAIInstagramID || info.GetFBID() == MetaAIMessengerID), // TODO do this in a less hardcoded way?
+		// mux: the contact row's username, phone, email and work fields, which upstream drops.
+		Identifiers:  m.contactIdentifiers(info),
+		ExtraProfile: contactExtraProfile(info),
 	}
+}
+
+// contactIdentifiers lists the username in the platform's scheme and any phone or email the
+// contact row carries, for the receiving side to use as a handle and identity keys.
+func (m *MetaClient) contactIdentifiers(info types.UserInfo) []string {
+	var out []string
+	username := strings.TrimSpace(info.GetUsername())
+	if contact, ok := info.(*table.LSDeleteThenInsertContact); ok && contact != nil && strings.TrimSpace(contact.Username) != "" {
+		username = strings.TrimSpace(contact.Username)
+	}
+	if username != "" {
+		scheme := "facebook"
+		if m.LoginMeta != nil && m.LoginMeta.Platform.IsInstagram() {
+			scheme = "instagram"
+		}
+		out = append(out, scheme+":"+username)
+	}
+	if contact, ok := info.(*table.LSDeleteThenInsertContact); ok && contact != nil {
+		if contact.PhoneNumber > 0 {
+			out = append(out, "tel:+"+strconv.FormatInt(contact.PhoneNumber, 10))
+		}
+		if email := strings.TrimSpace(contact.EmailAddress); email != "" && strings.Contains(email, "@") {
+			out = append(out, "mailto:"+email)
+		}
+	}
+	return out
+}
+
+// contactExtraProfile carries the contact row's work company and job title under the mux profile key.
+func contactExtraProfile(info types.UserInfo) database.ExtraProfile {
+	contact, ok := info.(*table.LSDeleteThenInsertContact)
+	if !ok || contact == nil {
+		return nil
+	}
+	fields := map[string]string{}
+	if v := strings.TrimSpace(contact.WorkCompanyName); v != "" {
+		fields["company"] = v
+	}
+	if v := strings.TrimSpace(contact.WorkJobTitle); v != "" {
+		fields["title"] = v
+	}
+	if len(fields) == 0 {
+		return nil
+	}
+	var ep database.ExtraProfile
+	_ = ep.With("io.most.profile", fields)
+	return ep
 }
 
 func wrapAvatar(avatarURL string) *bridgev2.Avatar {
