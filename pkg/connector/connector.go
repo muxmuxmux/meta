@@ -22,6 +22,9 @@ type MetaConnector struct {
 	DeviceStore *sqlstore.Container
 	DB          *metadb.MetaDB
 
+	// PresenceObserver is optional; see presence.go.
+	PresenceObserver PresenceObserver
+
 	mediaEditCache     MediaEditCache
 	mediaEditCacheLock sync.RWMutex
 }

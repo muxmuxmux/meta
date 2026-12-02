@@ -155,6 +155,7 @@ func (m *MetaClient) handleMetaEvent(ctx context.Context, rawEvt any) {
 }
 
 func (m *MetaClient) parseAndQueueTable(ctx context.Context, tbl *table.LSTable, isInitial bool) {
+	m.observePresence(tbl)
 	evts := m.parseTable(ctx, tbl)
 	wrapped := &parsedTable{
 		Table:     tbl,
