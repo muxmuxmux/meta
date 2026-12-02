@@ -273,6 +273,7 @@ func (m *MetaClient) syncGhost(ctx context.Context, info types.UserInfo) {
 }
 
 func (m *MetaClient) parseTable(ctx context.Context, tbl *table.LSTable) (innerQueue []bridgev2.RemoteEvent) {
+	m.observeThemes(ctx, tbl)
 	if err := m.storeThreadCutovers(ctx, tbl.LSCreateOpenToE2EEThreadLink); err != nil {
 		zerolog.Ctx(ctx).Warn().Err(err).Msg("Failed to persist thread cutover mappings")
 	}
@@ -765,10 +766,12 @@ func (m *MetaClient) handleAddParticipant(tk handlerParams, evt *table.LSAddPart
 	}
 	memberMap := make(bridgev2.ChatMemberMap, 1)
 	memberMap.Add(m.wrapChatMember(evt))
+	members := &bridgev2.ChatMemberList{
+		MemberMap: memberMap,
+	}
 	return m.wrapChatInfoChange(tk.ID, evt.ContactId, tk.Type, &bridgev2.ChatInfoChange{
-		MemberChanges: &bridgev2.ChatMemberList{
-			MemberMap: memberMap,
-		},
+		ChatInfo:      m.nicknameUpdater(members),
+		MemberChanges: members,
 	}, "LSAddParticipantIdToGroupThread")
 }
 

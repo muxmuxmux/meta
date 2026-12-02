@@ -18,6 +18,7 @@ package igconnector
 
 import (
 	"context"
+	"go.mau.fi/mautrix-meta/pkg/chatcustom"
 
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/status"
@@ -32,6 +33,9 @@ type IGConnector struct {
 	Config  Config
 	MsgConv *igconv.MessageConverter
 	DB      *metadb.MetaDB
+
+	// CustomizationObserver optionally receives the nicknames thread info carries (chatcustom).
+	CustomizationObserver chatcustom.Observer
 }
 
 var (

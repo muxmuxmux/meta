@@ -19,6 +19,7 @@ package igconnector
 import (
 	"context"
 	"fmt"
+	"go.mau.fi/mautrix-meta/pkg/chatcustom"
 	"net/url"
 	"path"
 	"slices"
@@ -220,6 +221,13 @@ func (ic *IGClient) wrapChatInfo(info *slidetypes.ThreadInfo) *bridgev2.ChatInfo
 	for _, nick := range info.Nicknames {
 		nickMap[nick.EIMUID] = &nick.Nickname
 	}
+	// A thread that lists its nicknames lists all of them: a member missing from it has none.
+	nickOf := func(fbid int64) *string {
+		if nick := nickMap[fbid]; nick != nil || info.Nicknames == nil {
+			return nick
+		}
+		return ptr.Ptr("")
+	}
 	addMember := func(member *slidetypes.User) {
 		var powerLevel *int
 		if info.AdminUserIDs != nil {
@@ -231,7 +239,7 @@ func (ic *IGClient) wrapChatInfo(info *slidetypes.ThreadInfo) *bridgev2.ChatInfo
 		members.MemberMap.Add(bridgev2.ChatMember{
 			EventSender: ic.makeEventSender(member.InteropMessagingUserFBID),
 			Membership:  event.MembershipJoin,
-			Nickname:    nickMap[member.InteropMessagingUserFBID],
+			Nickname:    nickOf(member.InteropMessagingUserFBID),
 			PowerLevel:  powerLevel,
 			UserInfo:    ic.wrapUserInfo(member),
 		})
@@ -250,7 +258,7 @@ func (ic *IGClient) wrapChatInfo(info *slidetypes.ThreadInfo) *bridgev2.ChatInfo
 	if roomType == database.RoomTypeDM && len(info.Users) == 1 {
 		blocked = info.Users[0].FriendshipStatus.Blocking
 	}
-	return &bridgev2.ChatInfo{
+	chatInfo := &bridgev2.ChatInfo{
 		Name:        name,
 		UserBlocked: blocked,
 		Avatar:      avatar,
@@ -295,6 +303,11 @@ func (ic *IGClient) wrapChatInfo(info *slidetypes.ThreadInfo) *bridgev2.ChatInfo
 			return
 		},
 	}
+	if ic.Main.CustomizationObserver != nil {
+		chatInfo.ExtraUpdates = bridgev2.MergeExtraUpdaters(chatInfo.ExtraUpdates,
+			chatcustom.Updater(ic.Main.CustomizationObserver, ic.UserLogin, nil, nil, chatInfo))
+	}
+	return chatInfo
 }
 
 func makeNoteToSelfMembers(otherUserID networkid.UserID, info *bridgev2.UserInfo) map[networkid.UserID]bridgev2.ChatMember {

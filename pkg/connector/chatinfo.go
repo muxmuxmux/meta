@@ -257,6 +257,7 @@ func (m *MetaClient) wrapChatInfo(tbl table.ThreadInfo) *bridgev2.ChatInfo {
 	if tbl.GetFolderName() == folderE2EECutover {
 		chatInfo.ExtraUpdates = bridgev2.MergeExtraUpdaters(chatInfo.ExtraUpdates, markPortalAsEncrypted)
 	}
+	chatInfo.ExtraUpdates = bridgev2.MergeExtraUpdaters(chatInfo.ExtraUpdates, m.customizationUpdater(tbl, chatInfo))
 	dtit, ok := tbl.(*table.LSDeleteThenInsertThread)
 	if ok {
 		chatInfo.Members.TotalMemberCount = int(dtit.MemberCount)
