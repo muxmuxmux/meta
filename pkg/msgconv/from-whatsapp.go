@@ -635,6 +635,10 @@ func (mc *MessageConverter) waExtendedContentMessageToMatrix(ctx context.Context
 		body = fmt.Sprintf("Unsupported message\n\nPlease open in the %s", appName(ctx))
 		msgtype = event.MsgNotice
 	}
+	// A call log in an end-to-end encrypted chat: a call item, not an unsupported message.
+	if part := rtcCallToMatrix(content); part != nil {
+		return []*bridgev2.ConvertedMessagePart{part}
+	}
 	switch content.GetTargetType() {
 	case waArmadilloXMA.ExtendedContentMessage_MSG_EXTERNAL_LINK_SHARE:
 		if part := mc.waExternalLinkShareToMatrix(ctx, content); part != nil {
