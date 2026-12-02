@@ -536,8 +536,8 @@ func (ic *IGClient) HandleMatrixBlockUser(ctx context.Context, msg *bridgev2.Mat
 	if ic.Client == nil {
 		return bridgev2.ErrNotLoggedIn
 	}
-	if msg.Content.ReportSpam {
-		return fmt.Errorf("spam reporting is not supported")
+	if msg.Content.ReportSpam && !msg.Content.Block {
+		return fmt.Errorf("spam reporting is only supported together with blocking")
 	}
 	userID := metaid.ParseUserID(msg.Portal.OtherUserID)
 	if userID == 0 {
@@ -550,5 +550,27 @@ func (ic *IGClient) HandleMatrixBlockUser(ctx context.Context, msg *bridgev2.Mat
 	if igid == "" {
 		return fmt.Errorf("recipient Instagram ID is unknown")
 	}
-	return wrapInstagramError(ic.Client.SetUserBlocked(ctx, igid, msg.Content.Block))
+	err = ic.Client.SetUserBlocked(ctx, igid, msg.Content.Block)
+	if err != nil || !msg.Content.ReportSpam {
+		return wrapInstagramError(err)
+	}
+	return ic.deleteThreadAsSpam(ctx, msg.Portal)
+}
+
+// deleteThreadAsSpam reports a DM as spam the way Instagram's web client does:
+// it deletes the thread with should_move_future_requests_to_spam set. The thread
+// is removed from the inbox as part of the report.
+func (ic *IGClient) deleteThreadAsSpam(ctx context.Context, portal *bridgev2.Portal) error {
+	meta, err := ic.ensureIGID(ctx, portal)
+	if err != nil {
+		return fmt.Errorf("user was blocked, but reporting the chat as spam failed: %w", err)
+	}
+	_, err = ic.Client.DeleteThread(ctx, &slidetypes.DeleteThreadRequest{
+		ThreadID:   meta.IGID,
+		MarkAsSpam: true,
+	})
+	if err != nil {
+		return fmt.Errorf("user was blocked, but reporting the chat as spam failed: %w", wrapInstagramError(err))
+	}
+	return nil
 }
