@@ -191,6 +191,34 @@ func (db *MetaDB) PutThreadCutover(ctx context.Context, loginID networkid.UserLo
 	return err
 }
 
+// ThreadCutover is a stored Messenger thread cutover mapping.
+type ThreadCutover struct {
+	OpenThreadKey          int64
+	ShowOpenMessageHistory bool
+}
+
+// GetThreadCutovers returns every cutover mapping stored for a login, keyed by thread JID.
+func (db *MetaDB) GetThreadCutovers(ctx context.Context, loginID networkid.UserLoginID) (map[int64]ThreadCutover, error) {
+	rows, err := db.Query(ctx, `
+		SELECT thread_jid, open_thread_key, show_open_message_history FROM meta_thread_cutover
+		WHERE bridge_id = $1 AND login_id = $2
+	`, db.BridgeID, loginID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[int64]ThreadCutover)
+	for rows.Next() {
+		var jid int64
+		var c ThreadCutover
+		if err = rows.Scan(&jid, &c.OpenThreadKey, &c.ShowOpenMessageHistory); err != nil {
+			return nil, err
+		}
+		out[jid] = c
+	}
+	return out, rows.Err()
+}
+
 func (db *MetaDB) GetOpenThreadKey(ctx context.Context, loginID networkid.UserLoginID, threadJID int64) (openThreadKey int64, err error) {
 	err = db.QueryRow(ctx, `
 		SELECT open_thread_key FROM meta_thread_cutover
