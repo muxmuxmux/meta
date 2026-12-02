@@ -16,7 +16,7 @@ func TestBoundedGraphQLReadDoesNotFollowRedirect(t *testing.T) {
 	}))
 	defer server.Close()
 	client := HTTPClient{HTTP: server.Client()}
-	response, body, err := client.makeBoundedGraphQLRead(context.Background(), server.URL, make(http.Header), []byte("fixture"))
+	response, body, err := client.makeBoundedGraphQLRequest(context.Background(), server.URL, make(http.Header), []byte("fixture"))
 	if err != nil || response == nil || response.StatusCode != http.StatusFound || len(body) != 0 || requests.Load() != 1 {
 		t.Fatalf("bounded read did not stop at redirect: status=%v, error=%v, requests=%d", response != nil, err, requests.Load())
 	}
