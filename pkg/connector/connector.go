@@ -2,6 +2,7 @@ package connector
 
 import (
 	"context"
+	"go.mau.fi/mautrix-meta/pkg/chatcustom"
 	"sync"
 
 	"go.mau.fi/whatsmeow/store/sqlstore"
@@ -24,6 +25,8 @@ type MetaConnector struct {
 
 	// PresenceObserver is optional; see presence.go.
 	PresenceObserver PresenceObserver
+	// CustomizationObserver is optional; see customization.go.
+	CustomizationObserver chatcustom.Observer
 
 	mediaEditCache     MediaEditCache
 	mediaEditCacheLock sync.RWMutex

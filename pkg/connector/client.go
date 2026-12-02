@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go.mau.fi/mautrix-meta/pkg/chatcustom"
 	"maps"
 	"math/rand/v2"
 	"net/http"
@@ -59,6 +60,9 @@ type MetaClient struct {
 	reconnecting         atomic.Bool
 
 	editChannels *exsync.Map[string, chan *FBEditEvent]
+
+	// themes is the theme catalogue this client has seen (customization.go).
+	themes chatcustom.Catalogue
 
 	connectBackgroundEvt           chan connectBackgroundEvent
 	connectBackgroundWAOfflineSync *exsync.Event
