@@ -13,9 +13,9 @@ import (
 
 var ErrGraphQLReadBodyTooLarge = errors.New("GraphQL read body too large")
 
-// makeBoundedGraphQLRead performs one read operation without redirect, retries,
+// makeBoundedGraphQLRequest performs one request without redirect, retries,
 // proxy rotation, response logging or cookie updates.
-func (c *HTTPClient) makeBoundedGraphQLRead(ctx context.Context, endpoint string, headers http.Header, payload []byte) (*http.Response, []byte, error) {
+func (c *HTTPClient) makeBoundedGraphQLRequest(ctx context.Context, endpoint string, headers http.Header, payload []byte) (*http.Response, []byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))

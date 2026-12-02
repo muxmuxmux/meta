@@ -236,8 +236,8 @@ func (c *HTTPClient) MakeGraphQLRequest(ctx context.Context, name string, variab
 	//c.Logger.Info().Any("url", reqUrl).Any("payload", string(payloadBytes)).Any("headers", headers).Msg("Sending graphQL request.")
 	var resp *http.Response
 	var respData []byte
-	if graphQLDoc.BoundedRead {
-		return c.makeBoundedGraphQLRead(ctx, reqUrl, headers, payloadBytes)
+	if graphQLDoc.BoundedOnce {
+		return c.makeBoundedGraphQLRequest(ctx, reqUrl, headers, payloadBytes)
 	} else if graphQLDoc.NoRetry {
 		resp, respData, err = c.MakeRequestOnce(ctx, reqUrl, "POST", headers, payloadBytes, types.FORM)
 	} else {
