@@ -69,7 +69,7 @@ func (m *MetaClient) handleFBCall(evt *events.FBCallEvent) bool {
 	video := fbCallVideo(evt.CallType)
 	body := fbCallBody(video, state, evt)
 	durationSec := int(evt.Duration.Seconds())
-	log.Debug().Str("call_state", state).Msg("Bridging Messenger call event")
+	log.Info().Str("call_state", state).Msg("Bridging Messenger call event")
 	return m.Main.Bridge.QueueRemoteEvent(m.UserLogin, &simplevent.Message[*events.FBCallEvent]{
 		EventMeta: simplevent.EventMeta{
 			Type:         bridgev2.RemoteEventMessage,
