@@ -371,7 +371,9 @@ func (mc *MessageConverter) convertWhatsAppAudio(ctx context.Context, audio *waC
 	// Treat all audio messages as voice messages, official clients don't set the flag for some reason
 	isVoiceMessage := true // audio.GetPTT()
 	metadata, converted, caption, err := convertWhatsAppAttachment[*waMediaTransport.AudioTransport](ctx, mc, audio, whatsmeow.MediaAudio, "audio", func(ctx context.Context, data []byte, mimeType, fileName string) ([]byte, string, string, error) {
-		if isVoiceMessage && !strings.HasPrefix(mimeType, "audio/ogg") {
+		// Without ffmpeg (mux on Android) the voice message keeps its original audio, as the other
+		// media paths of this bridge do, instead of failing the whole message.
+		if isVoiceMessage && !strings.HasPrefix(mimeType, "audio/ogg") && ffmpeg.Supported() {
 			data, err = ffmpeg.ConvertBytes(ctx, data, ".ogg", []string{}, []string{"-c:a", "libopus"}, mimeType)
 			if err != nil {
 				return data, mimeType, fileName, fmt.Errorf("%w audio to ogg/opus: %w", bridgev2.ErrMediaConvertFailed, err)
