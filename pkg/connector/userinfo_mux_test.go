@@ -26,6 +26,14 @@ func TestContactRowProfileFields(t *testing.T) {
 	if got := fb.contactIdentifiers(&table.LSDeleteThenInsertContact{}); got != nil {
 		t.Fatalf("empty row identifiers = %v, want nil so earlier identifiers stay", got)
 	}
+	friend := &table.LSVerifyContactRowExists{ContactId: 1002, Name: "Bob Example", ContactViewerRelationship: table.FACEBOOK_FRIEND}
+	if got := fb.contactIdentifiers(friend); !slices.Equal(got, []string{"facebook-degree:1"}) {
+		t.Fatalf("friend identifiers = %v", got)
+	}
+	igFriend := &table.LSDeleteThenInsertContact{Id: 1003, ContactViewerRelationship: table.FACEBOOK_FRIEND}
+	if got := ig.contactIdentifiers(igFriend); got != nil {
+		t.Fatalf("instagram friend identifiers = %v, want nil", got)
+	}
 	ep := contactExtraProfile(contact)
 	var fields map[string]string
 	if err := json.Unmarshal(ep["io.most.profile"], &fields); err != nil {

@@ -80,6 +80,23 @@ func (m *MetaClient) contactIdentifiers(info types.UserInfo) []string {
 		}
 		out = append(out, scheme+":"+username)
 	}
+	// A Facebook friend of the logged-in user is a first-degree connection, as LinkedIn reports it.
+	if m.LoginMeta == nil || !m.LoginMeta.Platform.IsInstagram() {
+		var rel table.ContactViewerRelationship
+		switch row := info.(type) {
+		case *table.LSDeleteThenInsertContact:
+			if row != nil {
+				rel = row.ContactViewerRelationship
+			}
+		case *table.LSVerifyContactRowExists:
+			if row != nil {
+				rel = row.ContactViewerRelationship
+			}
+		}
+		if rel == table.FACEBOOK_FRIEND {
+			out = append(out, "facebook-degree:1")
+		}
+	}
 	if contact, ok := info.(*table.LSDeleteThenInsertContact); ok && contact != nil {
 		if contact.PhoneNumber > 0 {
 			out = append(out, "tel:+"+strconv.FormatInt(contact.PhoneNumber, 10))
