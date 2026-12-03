@@ -27,6 +27,9 @@ type MetaConnector struct {
 	PresenceObserver PresenceObserver
 	// CustomizationObserver is optional; see customization.go.
 	CustomizationObserver chatcustom.Observer
+	// DisableLoginHistoryPIN skips the secure storage PIN step at sign-in, so a host can offer
+	// the restore from its own settings instead (see RestoreEncryptedHistory).
+	DisableLoginHistoryPIN bool
 
 	mediaEditCache     MediaEditCache
 	mediaEditCacheLock sync.RWMutex

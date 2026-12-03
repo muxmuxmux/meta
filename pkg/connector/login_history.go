@@ -50,7 +50,7 @@ func historyPINStep(message string) *bridgev2.LoginStep {
 func (m *MessengerHistoryLogin) startHistory(ctx context.Context, complete *bridgev2.LoginStep) (*bridgev2.LoginStep, error) {
 	m.historyComplete = complete
 	client := complete.CompleteParams.UserLogin.Client.(*MetaClient)
-	if client.canBackfillEncrypted() || !client.Main.Config.E2EEBackfill {
+	if client.canBackfillEncrypted() || !client.Main.Config.E2EEBackfill || client.Main.DisableLoginHistoryPIN {
 		return complete, nil
 	}
 	var err error
